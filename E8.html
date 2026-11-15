@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vokabeltrainer – Englisch → Deutsch</title>
+    <!-- Tailwind CSS für modernes, responsives Styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Font: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0b1120; /* Tiefes Dunkelblau / Navy wie im Screenshot */
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+
+        /* 3D Flip-Karten-Container */
+        .perspective-container {
+            perspective: 1200px;
+        }
+
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+            transform-style: preserve-3d;
+        }
+
+        .card-inner.is-flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            border-radius: 1.5rem;
+            background-color: #ffffff;
+            color: #0f172a;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .card-back {
+            transform: rotateY(180deg);
+        }
+
+        /* Dezente Scrollbar für die Rückseite bei längeren Beispielsätzen auf kleinen Bildschirmen */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between py-6 px-4 sm:px-6 select-none">
+
+    <!-- Oberer Kopfbereich: Titel, Filter & Fortschritt -->
+    <header class="w-full max-w-2xl flex flex-col items-center">
+        <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white text-center">
+            Vokabeltrainer
+        </h1>
+        <p class="text-sm sm:text-base text-slate-400 mt-1 font-medium flex items-center gap-1.5">
+            Englisch <span class="text-blue-500 font-bold">→</span> Deutsch
+        </p>
+
+        <!-- Kategorie-Filter Tabs -->
+        <div class="flex flex-wrap justify-center gap-2 mt-5 bg-slate-900/90 p-1.5 rounded-xl border border-slate-800">
+            <button onclick="setFilter('all')" id="filter-all" class="filter-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-blue-600 text-white shadow cursor-pointer">
+                Alle (60)
+            </button>
+            <button onclick="setFilter('part1')" id="filter-part1" class="filter-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-400 hover:text-white cursor-pointer">
+                Teil 1: Arbeitsvertrag (40)
+            </button>
+            <button onclick="setFilter('part2')" id="filter-part2" class="filter-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-400 hover:text-white cursor-pointer">
+                Teil 2: Benefits (20)
+            </button>
+        </div>
+
+        <!-- Status-Leiste: Kartenzähler & Bereichs-Badge -->
+        <div class="w-full flex items-center justify-between mt-6 mb-2.5">
+            <div class="bg-slate-900/90 border border-slate-800 px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium text-slate-300">
+                Karte <span id="current-index" class="text-white font-bold">1</span> von <span id="total-count" class="text-white font-bold">60</span>
+            </div>
+
+            <div id="part-indicator-badge" class="bg-slate-900/90 border border-slate-800 px-3.5 py-1.5 rounded-full text-xs font-medium text-slate-400">
+                Teil 1 • Arbeitsvertrag
+            </div>
+        </div>
+
+        <!-- Fortschrittsbalken -->
+        <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+            <div id="progress-bar" class="h-full bg-blue-500 rounded-full transition-all duration-300" style="width: 1.66%;"></div>
+        </div>
+    </header>
+
+    <!-- Hauptbereich: Interaktive 3D-Karteikarte -->
+    <main class="w-full max-w-2xl my-6 flex-1 flex items-center justify-center">
+        <div class="perspective-container w-full h-[430px] sm:h-[460px] cursor-pointer" onclick="flipCard()">
+            <div id="card-inner" class="card-inner">
+                
+                <!-- VORDERSEITE (ENGLISCH) -->
+                <div class="card-face card-front p-6 sm:p-8 flex flex-col justify-between">
+                    <!-- Karten-Header -->
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] sm:text-xs font-bold tracking-wider uppercase text-slate-400">
+                            ENGLISCH (VORDERSEITE)
+                        </span>
+                        <span class="bg-blue-50 text-blue-600 border border-blue-100 text-[10px] sm:text-xs font-bold px-3 py-1 rounded-md tracking-wide uppercase">
+                            KLICK ZUM WENDEN
+                        </span>
+                    </div>
+
+                    <!-- Zentriertes Englisches Wort -->
+                    <div class="flex flex-col items-center justify-center text-center my-auto px-2">
+                        <h2 id="front-word" class="text-2xl sm:text-4xl md:text-[40px] font-extrabold text-slate-900 tracking-tight leading-tight">
+                            employment contract
+                        </h2>
+                        
+                        <span id="word-category-badge" class="mt-4 inline-flex items-center px-3.5 py-1 rounded-full bg-slate-100 text-slate-500 border border-slate-200/80 text-xs font-medium">
+                            Teil 1 • Arbeitsvertrag
+                        </span>
+                    </div>
+
+                    <!-- Karten-Footer -->
+                    <div class="text-center">
+                        <p class="text-xs text-slate-400 font-medium">
+                            Klicke auf die Karte oder 'Umdrehen' zum Wenden
+                        </p>
+                    </div>
+                </div>
+
+                <!-- RÜCKSEITE (DEUTSCH + 2 BEISPIELSÄTZE) -->
+                <div class="card-face card-back p-6 sm:p-8 flex flex-col justify-between overflow-hidden">
+                    <!-- Rückseiten-Header -->
+                    <div class="flex items-center justify-between shrink-0">
+                        <span class="text-[11px] sm:text-xs font-bold tracking-wider uppercase text-blue-600">
+                            DEUTSCH (RÜCKSEITE)
+                        </span>
+                        <span id="back-english-ref" class="text-xs sm:text-sm font-semibold text-slate-400 truncate max-w-[200px] sm:max-w-xs">
+                            employment contract
+                        </span>
+                    </div>
+
+                    <!-- Hauptübersetzung & Beispielsätze -->
+                    <div class="my-auto py-2 overflow-y-auto custom-scrollbar pr-1">
+                        <h3 id="back-translation" class="text-2xl sm:text-3xl font-extrabold text-slate-900 text-center mb-5 leading-snug">
+                            Arbeitsvertrag
+                        </h3>
+
+                        <div class="space-y-3 text-left">
+                            <!-- Beispiel 1 -->
+                            <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3.5 transition-colors hover:border-blue-200">
+                                <p id="ex1-en" class="text-sm sm:text-[15px] font-semibold text-slate-800 leading-snug">
+                                    Please read your <span class="text-blue-600 bg-blue-50 px-1 rounded">employment contract</span> carefully before signing it.
+                                </p>
+                                <p id="ex1-de" class="text-xs sm:text-sm text-slate-500 mt-1.5">
+                                    Bitte lies deinen Arbeitsvertrag sorgfältig durch, bevor du ihn unterschreibst.
+                                </p>
+                            </div>
+
+                            <!-- Beispiel 2 -->
+                            <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3.5 transition-colors hover:border-blue-200">
+                                <p id="ex2-en" class="text-sm sm:text-[15px] font-semibold text-slate-800 leading-snug">
+                                    My new <span class="text-blue-600 bg-blue-50 px-1 rounded">employment contract</span> starts on the first of next month.
+                                </p>
+                                <p id="ex2-de" class="text-xs sm:text-sm text-slate-500 mt-1.5">
+                                    Mein neuer Arbeitsvertrag beginnt am Ersten des nächsten Monats.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Rückseiten-Footer -->
+                    <div class="text-center shrink-0 pt-2">
+                        <p class="text-xs text-slate-400 font-medium">
+                            Klicke zum Zurückdrehen
+                        </p>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Steuerungs-Buttons & Tastaturkürzel -->
+    <footer class="w-full max-w-2xl flex flex-col items-center">
+        <!-- Haupt-Buttons -->
+        <div class="grid grid-cols-3 gap-2.5 sm:gap-3.5 w-full max-w-lg">
+            <button onclick="prevCard()" class="flex items-center justify-center gap-1.5 bg-slate-800/90 hover:bg-slate-700 text-slate-200 font-semibold py-3 px-3 sm:px-5 rounded-xl border border-slate-700/70 transition-all active:scale-95 cursor-pointer text-sm sm:text-base">
+                <span>‹</span> Zurück
+            </button>
+
+            <button onclick="flipCard()" class="flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-500 text-white font-semibold py-3 px-3 sm:px-5 rounded-xl shadow-lg shadow-blue-600/25 transition-all active:scale-95 cursor-pointer text-sm sm:text-base">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                </svg>
+                Umdrehen
+            </button>
+
+            <button onclick="nextCard()" class="flex items-center justify-center gap-1.5 bg-blue-600 hover:bg-blue-500 text-white font-semibold py-3 px-3 sm:px-5 rounded-xl shadow-lg shadow-blue-600/25 transition-all active:scale-95 cursor-pointer text-sm sm:text-base">
+                Weiter / Skip <span>›</span>
+            </button>
+        </div>
+
+        <!-- Mischen-Button -->
+        <button onclick="shuffleCards()" id="shuffle-btn" class="mt-3 flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 text-slate-300 font-medium py-2 px-5 rounded-xl border border-slate-800 transition-all active:scale-95 cursor-pointer text-xs sm:text-sm">
+            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>
+            </svg>
+            Mischen
+        </button>
+
+        <!-- Tastaturkürzel-Anzeige -->
+        <div class="mt-6 text-center text-xs text-slate-500 flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+            <span>Tastaturkürzel:</span>
+            <span><kbd class="px-1.5 py-0.5 bg-slate-800 text-slate-300 rounded border border-slate-700 font-mono">Leertaste</kbd> Umdrehen</span>
+            <span class="text-slate-700">|</span>
+            <span><kbd class="px-1.5 py-0.5 bg-slate-800 text-slate-300 rounded border border-slate-700 font-mono">←</kbd> Zurück</span>
+            <span class="text-slate-700">|</span>
+            <span><kbd class="px-1.5 py-0.5 bg-slate-800 text-slate-300 rounded border border-slate-700 font-mono">→</kbd> Weiter</span>
+        </div>
+    </footer>
+
+    <!-- Toast-Benachrichtigung für Mischen / Audio-Status -->
+    <div id="toast" class="fixed bottom-5 right-5 bg-slate-800 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl border border-slate-700 shadow-xl opacity-0 pointer-events-none transition-opacity duration-300 z-50">
+        Karten wurden gemischt!
+    </div>
+
+    <script>
+        // Vollständige Datenbank aller 60 Vokabeln mit jeweils 2 alltäglichen Beispielsätzen
+        const allVocabData = [
+            // --- TEIL 1: ARBEITSVERTRAG (1 - 40) ---
+            {
+                id: 1,
+                part: 'part1',
+                en: "employment contract",
+                de: "Arbeitsvertrag",
+                examples: [
+                    { en: "Please read your employment contract carefully before signing it.", de: "Bitte lies deinen Arbeitsvertrag sorgfältig durch, bevor du ihn unterschreibst." },
+                    { en: "My new employment contract starts on the first of next month.", de: "Mein neuer Arbeitsvertrag beginnt am Ersten des nächsten Monats." }
+                ]
+            },
+            {
+                id: 2,
+                part: 'part1',
+                en: "annual(ly)",
+                de: "jährlich, Jahres-",
+                examples: [
+                    { en: "We have an annual company meeting every December.", de: "Wir haben jedes Jahr im Dezember ein jährliches Firmentreffen." },
+                    { en: "The salaries are reviewed annually based on performance.", de: "Die Gehälter werden jährlich auf Grundlage der Leistung überprüft." }
+                ]
+            },
+            {
+                id: 3,
+                part: 'part1',
+                en: "doctor's note",
+                de: "(ärztliches) Attest",
+                examples: [
+                    { en: "You need a doctor's note if you are sick for more than three days.", de: "Du brauchst ein ärztliches Attest, wenn du länger als drei Tage krank bist." },
+                    { en: "I sent my doctor's note to the HR department this morning.", de: "Ich habe mein Attest heute Morgen an die Personalabteilung geschickt." }
+                ]
+            },
+            {
+                id: 4,
+                part: 'part1',
+                en: "duration",
+                de: "Dauer, Laufzeit",
+                examples: [
+                    { en: "The duration of the internship is six months.", de: "Die Dauer des Praktikums beträgt sechs Monate." },
+                    { en: "Please check the exact duration of your phone contract.", de: "Bitte überprüfe die genaue Laufzeit deines Handyvertrags." }
+                ]
+            },
+            {
+                id: 5,
+                part: 'part1',
+                en: "flexitime",
+                de: "Gleitzeit",
+                examples: [
+                    { en: "Thanks to flexitime, I can start work at 9 a.m. instead of 8 a.m.", de: "Dank der Gleitzeit kann ich um 9 Uhr statt um 8 Uhr mit der Arbeit beginnen." },
+                    { en: "Many parents prefer jobs with flexitime to balance work and family.", de: "Viele Eltern bevorzugen Jobs mit Gleitzeit, um Beruf und Familie zu vereinbaren." }
+                ]
+            },
+            {
+                id: 6,
+                part: 'part1',
+                en: "shiftwork",
+                de: "Schichtarbeit",
+                examples: [
+                    { en: "Working in a hospital often involves shiftwork, including night shifts.", de: "Die Arbeit im Krankenhaus ist oft mit Schichtarbeit verbunden, einschließlich Nachtschichten." },
+                    { en: "Shiftwork can be tiring, so workers usually get extra pay for it.", de: "Schichtarbeit kann anstrengend sein, daher bekommen Arbeiter dafür meist einen Zuschlag." }
+                ]
+            },
+            {
+                id: 7,
+                part: 'part1',
+                en: "temporary",
+                de: "vorübergehend, (Vertrag:) befristet",
+                examples: [
+                    { en: "This office is only temporary while our main building is renovated.", de: "Dieses Büro ist nur vorübergehend, während unser Hauptgebäude renoviert wird." },
+                    { en: "She got a temporary job at a bookstore during the summer holidays.", de: "Sie hat während der Sommerferien einen befristeten Job in einer Buchhandlung bekommen." }
+                ]
+            },
+            {
+                id: 8,
+                part: 'part1',
+                en: "to outline sth",
+                de: "etw darlegen, etw umreißen",
+                examples: [
+                    { en: "The manager will outline the new project goals in today's meeting.", de: "Der Manager wird die neuen Projektziele im heutigen Meeting darlegen." },
+                    { en: "The contract clearly outlines your main tasks and working hours.", de: "Der Vertrag umreißt klar deine Hauptaufgaben und Arbeitszeiten." }
+                ]
+            },
+            {
+                id: 9,
+                part: 'part1',
+                en: "terms and conditions (pl)",
+                de: "Vertragsbedingungen, Geschäftsbedingungen",
+                examples: [
+                    { en: "Most people click 'Accept' without reading the terms and conditions.", de: "Die meisten Leute klicken auf 'Akzeptieren', ohne die Geschäftsbedingungen zu lesen." },
+                    { en: "Both sides agreed to the terms and conditions of the new deal.", de: "Beide Seiten stimmten den Vertragsbedingungen der neuen Vereinbarung zu." }
+                ]
+            },
+            {
+                id: 10,
+                part: 'part1',
+                en: "working relationship",
+                de: "Arbeitsverhältnis",
+                examples: [
+                    { en: "Good communication is the key to a healthy working relationship.", de: "Gute Kommunikation ist der Schlüssel zu einem gesunden Arbeitsverhältnis." },
+                    { en: "We have built a strong working relationship with our clients over the years.", de: "Wir haben über die Jahre ein starkes Arbeitsverhältnis zu unseren Kunden aufgebaut." }
+                ]
+            },
+            {
+                id: 11,
+                part: 'part1',
+                en: "party",
+                de: "(Vertrags-)Partei, Seite",
+                examples: [
+                    { en: "Both parties must sign the document to make it valid.", de: "Beide Vertragsparteien müssen das Dokument unterschreiben, damit es gültig ist." },
+                    { en: "Neither party wanted to end the cooperation early.", de: "Keine der beiden Seiten wollte die Zusammenarbeit vorzeitig beenden." }
+                ]
+            },
+            {
+                id: 12,
+                part: 'part1',
+                en: "rights and obligations (pl)",
+                de: "Rechte und Pflichten",
+                examples: [
+                    { en: "Every employee should know their rights and obligations at work.", de: "Jeder Arbeitnehmer sollte seine Rechte und Pflichten am Arbeitsplatz kennen." },
+                    { en: "The handbook explains the rights and obligations of tenants and landlords.", de: "Das Handbuch erklärt die Rechte und Pflichten von Mietern und Vermietern." }
+                ]
+            },
+            {
+                id: 13,
+                part: 'part1',
+                en: "common",
+                de: "üblich, häufig",
+                examples: [
+                    { en: "It is very common to have a trial period of three to six months.", de: "Es ist sehr üblich, eine Probezeit von drei bis sechs Monaten zu haben." },
+                    { en: "Traffic jams are a common problem in big cities during rush hour.", de: "Staus sind ein häufiges Problem in Großstädten während des Berufsverkehrs." }
+                ]
+            },
+            {
+                id: 14,
+                part: 'part1',
+                en: "to specify sth",
+                de: "etw (genau) angeben",
+                examples: [
+                    { en: "The email did not specify what time the meeting starts.", de: "In der E-Mail wurde nicht genau angegeben, um wie viel Uhr das Treffen beginnt." },
+                    { en: "Please specify your dietary preferences on the registration form.", de: "Bitte gib deine Ernährungsvorlieben auf dem Anmeldeformular genau an." }
+                ]
+            },
+            {
+                id: 15,
+                part: 'part1',
+                en: "primary",
+                de: "primär, Haupt-",
+                examples: [
+                    { en: "Our primary goal is to keep our customers satisfied.", de: "Unser Hauptziel ist es, unsere Kunden zufrieden zu halten." },
+                    { en: "Lack of sleep is the primary reason why I feel so tired today.", de: "Schlafmangel ist der Hauptgrund, warum ich mich heute so müde fühle." }
+                ]
+            },
+            {
+                id: 16,
+                part: 'part1',
+                en: "associated with sth",
+                de: "mit etw verbunden",
+                examples: [
+                    { en: "There are always certain risks associated with starting a new business.", de: "Mit der Gründung eines neuen Unternehmens sind immer bestimmte Risiken verbunden." },
+                    { en: "The stress associated with exams can make it hard to sleep.", de: "Der mit Prüfungen verbundene Stress kann das Einschlafen erschweren." }
+                ]
+            },
+            {
+                id: 17,
+                part: 'part1',
+                en: "section",
+                de: "Abschnitt",
+                examples: [
+                    { en: "Please read section four of the manual for safety instructions.", de: "Bitte lies Abschnitt vier des Handbuchs für Sicherheitshinweise." },
+                    { en: "The sports section of the newspaper is my favorite part.", de: "Der Sportteil (Abschnitt) der Zeitung ist mein Lieblingsteil." }
+                ]
+            },
+            {
+                id: 18,
+                part: 'part1',
+                en: "agreement",
+                de: "Vereinbarung",
+                examples: [
+                    { en: "We finally reached an agreement on the price of the used car.", de: "Wir haben endlich eine Vereinbarung über den Preis des Gebrauchtwagens erzielt." },
+                    { en: "A verbal agreement is harder to prove than a written one.", de: "Eine mündliche Vereinbarung ist schwerer zu beweisen als eine schriftliche." }
+                ]
+            },
+            {
+                id: 19,
+                part: 'part1',
+                en: "indefinite",
+                de: "unbestimmt",
+                examples: [
+                    { en: "After two years, her temporary contract became an indefinite one.", de: "Nach zwei Jahren wurde ihr befristeter Vertrag in einen unbefristeten (unbestimmten) umgewandelt." },
+                    { en: "The concert was postponed for an indefinite period due to bad weather.", de: "Das Konzert wurde wegen schlechten Wetters auf unbestimmte Zeit verschoben." }
+                ]
+            },
+            {
+                id: 20,
+                part: 'part1',
+                en: "fixed-term",
+                de: "befristet",
+                examples: [
+                    { en: "He is currently working on a one-year fixed-term contract.", de: "Er arbeitet derzeit mit einem auf ein Jahr befristeten Vertrag." },
+                    { en: "Fixed-term contracts are quite common for seasonal jobs.", de: "Befristete Verträge sind bei Saisonjobs ziemlich üblich." }
+                ]
+            },
+            {
+                id: 21,
+                part: 'part1',
+                en: "to detail sth",
+                de: "etw einzeln aufführen, etw genau beschreiben",
+                examples: [
+                    { en: "The invoice details all the services we provided last month.", de: "Die Rechnung führt alle Dienstleistungen einzeln auf, die wir letzten Monat erbracht haben." },
+                    { en: "The report details the exact steps needed to improve sales.", de: "Der Bericht beschreibt genau die Schritte, die zur Umsatzsteigerung nötig sind." }
+                ]
+            },
+            {
+                id: 22,
+                part: 'part1',
+                en: "break",
+                de: "Pause",
+                examples: [
+                    { en: "Let's take a ten-minute coffee break before we continue.", de: "Lass uns eine zehnminütige Kaffeepause machen, bevor wir weitermachen." },
+                    { en: "By law, employees are entitled to a lunch break during long shifts.", de: "Gesetzlich steht Arbeitnehmern bei langen Schichten eine Mittagspause zu." }
+                ]
+            },
+            {
+                id: 23,
+                part: 'part1',
+                en: "overtime",
+                de: "Überstunden",
+                examples: [
+                    { en: "I had to work two hours of overtime yesterday to finish the presentation.", de: "Ich musste gestern zwei Überstunden machen, um die Präsentation fertigzustellen." },
+                    { en: "Does your company pay extra for overtime, or can you take time off?", de: "Zahlt deine Firma extra für Überstunden oder kannst du sie abbummeln?" }
+                ]
+            },
+            {
+                id: 24,
+                part: 'part1',
+                en: "policy",
+                de: "Verfahrensweise, Regel(n)",
+                examples: [
+                    { en: "Our company has a strict policy against being late to client meetings.", de: "Unsere Firma hat eine strenge Regel gegen Zuspätkommen bei Kundenterminen." },
+                    { en: "What is the store's return policy if the shoes don't fit?", de: "Wie lautet die Rückgaberegelung des Geschäfts, falls die Schuhe nicht passen?" }
+                ]
+            },
+            {
+                id: 25,
+                part: 'part1',
+                en: "provisions (pl)",
+                de: "(vertragliche) Bestimmungen",
+                examples: [
+                    { en: "The contract includes special provisions for working from home.", de: "Der Vertrag enthält besondere Bestimmungen für das Arbeiten im Homeoffice." },
+                    { en: "Under the provisions of the agreement, we must give four weeks' notice.", de: "Gemäß den Bestimmungen der Vereinbarung müssen wir vier Wochen vorher kündigen." }
+                ]
+            },
+            {
+                id: 26,
+                part: 'part1',
+                en: "to adjust sth (to sth)",
+                de: "etw (an etw) anpassen, etw (auf etw) abstimmen",
+                examples: [
+                    { en: "You can adjust the height of your office chair to sit comfortably.", de: "Du kannst die Höhe deines Bürostuhls anpassen, um bequem zu sitzen." },
+                    { en: "We had to adjust our travel plans to the new flight schedule.", de: "Wir mussten unsere Reisepläne an den neuen Flugplan anpassen." }
+                ]
+            },
+            {
+                id: 27,
+                part: 'part1',
+                en: "agreed",
+                de: "vereinbart",
+                examples: [
+                    { en: "We met at the agreed time outside the main train station.", de: "Wir trafen uns zur vereinbarten Zeit vor dem Hauptbahnhof." },
+                    { en: "The final price was much lower than the originally agreed amount.", de: "Der Endpreis war viel niedriger als der ursprünglich vereinbarte Betrag." }
+                ]
+            },
+            {
+                id: 28,
+                part: 'part1',
+                en: "limit",
+                de: "Grenze, Obergrenze",
+                examples: [
+                    { en: "There is a speed limit of 50 km/h in most residential areas.", de: "In den meisten Wohngebieten gilt eine Geschwindigkeitsbegrenzung von 50 km/h." },
+                    { en: "There is a strict limit on how many vacation days you can carry over.", de: "Es gibt eine strenge Obergrenze dafür, wie viele Urlaubstage man mitnehmen darf." }
+                ]
+            },
+            {
+                id: 29,
+                part: 'part1',
+                en: "to refer to sth",
+                de: "etw bezeichnen, sich auf etw beziehen",
+                examples: [
+                    { en: "In his speech, the boss referred to last year's great success.", de: "In seiner Rede bezog sich der Chef auf den großen Erfolg des letzten Jahres." },
+                    { en: "The term 'remote work' refers to working outside a traditional office.", de: "Der Begriff 'Remote Work' bezeichnet das Arbeiten außerhalb eines klassischen Büros." }
+                ]
+            },
+            {
+                id: 30,
+                part: 'part1',
+                en: "to permit sth",
+                de: "etw gestatten, etw erlauben",
+                examples: [
+                    { en: "Parking is not permitted in front of the emergency exit.", de: "Das Parken vor dem Notausgang ist nicht gestattet." },
+                    { en: "Our office rules permit casual clothes on Fridays.", de: "Unsere Büroregeln erlauben freitags legere Kleidung." }
+                ]
+            },
+            {
+                id: 31,
+                part: 'part1',
+                en: "parental leave",
+                de: "Elternzeit",
+                examples: [
+                    { en: "Tom is taking six months of parental leave after his daughter is born.", de: "Tom nimmt nach der Geburt seiner Tochter sechs Monate Elternzeit." },
+                    { en: "Both mothers and fathers have the right to apply for parental leave.", de: "Sowohl Mütter als auch Väter haben das Recht, Elternzeit zu beantragen." }
+                ]
+            },
+            {
+                id: 32,
+                part: 'part1',
+                en: "study leave",
+                de: "Bildungsurlaub",
+                examples: [
+                    { en: "She took a week of study leave to attend an intensive Spanish course.", de: "Sie nahm eine Woche Bildungsurlaub, um einen Spanisch-Intensivkurs zu besuchen." },
+                    { en: "Many employees don't know they can request paid study leave.", de: "Viele Arbeitnehmer wissen nicht, dass sie bezahlten Bildungsurlaub beantragen können." }
+                ]
+            },
+            {
+                id: 33,
+                part: 'part1',
+                en: "sick leave",
+                de: "Krankentage, Krankschreibung",
+                examples: [
+                    { en: "Mark is currently on sick leave because he has a bad flu.", de: "Mark ist derzeit krankgeschrieben, weil er eine starke Grippe hat." },
+                    { en: "Paid sick leave ensures you still get your salary when you are ill.", de: "Bezahlte Krankentage stellen sicher, dass du dein Gehalt weiterbekommst, wenn du krank bist." }
+                ]
+            },
+            {
+                id: 34,
+                part: 'part1',
+                en: "to report sth",
+                de: "etw melden",
+                examples: [
+                    { en: "If you lose your company laptop, you must report it immediately.", de: "Wenn du deinen Firmenlaptop verlierst, musst du das sofort melden." },
+                    { en: "Please call the office before 9 a.m. to report an illness.", de: "Bitte ruf vor 9 Uhr im Büro an, um eine Krankheit zu melden." }
+                ]
+            },
+            {
+                id: 35,
+                part: 'part1',
+                en: "absence",
+                de: "Abwesenheit",
+                examples: [
+                    { en: "During my absence, my colleague Sarah will answer my emails.", de: "Während meiner Abwesenheit wird meine Kollegin Sarah meine E-Mails beantworten." },
+                    { en: "Unexplained absence from work can lead to a formal warning.", de: "Unentschuldigte Abwesenheit von der Arbeit kann zu einer Abmahnung führen." }
+                ]
+            },
+            {
+                id: 36,
+                part: 'part1',
+                en: "health insurance",
+                de: "Krankenversicherung",
+                examples: [
+                    { en: "In Germany, having health insurance is mandatory for everyone.", de: "In Deutschland ist eine Krankenversicherung für jeden verpflichtend." },
+                    { en: "My health insurance covers most of the costs for my hospital stay.", de: "Meine Krankenversicherung übernimmt die meisten Kosten für meinen Krankenhausaufenthalt." }
+                ]
+            },
+            {
+                id: 37,
+                part: 'part1',
+                en: "wellness",
+                de: "Wohlbefinden",
+                examples: [
+                    { en: "The company offers free yoga classes to promote employee wellness.", de: "Das Unternehmen bietet kostenlose Yogakurse an, um das Wohlbefinden der Mitarbeiter zu fördern." },
+                    { en: "Regular exercise and good sleep are essential for your overall wellness.", de: "Regelmäßige Bewegung und guter Schlaf sind entscheidend für dein allgemeines Wohlbefinden." }
+                ]
+            },
+            {
+                id: 38,
+                part: 'part1',
+                en: "termination",
+                de: "(Vertrags-)Auflösung, Kündigung",
+                examples: [
+                    { en: "He received a written notice of termination from his employer.", de: "Er erhielt eine schriftliche Kündigung von seinem Arbeitgeber." },
+                    { en: "The termination of the rental agreement must be done in writing.", de: "Die Kündigung des Mietvertrags muss schriftlich erfolgen." }
+                ]
+            },
+            {
+                id: 39,
+                part: 'part1',
+                en: "to terminate a contract",
+                de: "einen Vertrag aufheben/auflösen/kündigen",
+                examples: [
+                    { en: "I decided to terminate my gym contract because I never go there.", de: "Ich habe beschlossen, meinen Fitnessstudio-Vertrag zu kündigen, weil ich nie hingehe." },
+                    { en: "Either side can terminate the contract with three months' notice.", de: "Jede Seite kann den Vertrag mit einer Frist von drei Monaten kündigen." }
+                ]
+            },
+            {
+                id: 40,
+                part: 'part1',
+                en: "dismissal",
+                de: "Entlassung, Kündigung",
+                examples: [
+                    { en: "Stealing from the company is a reason for immediate dismissal.", de: "Diebstahl im Unternehmen ist ein Grund für eine fristlose Entlassung." },
+                    { en: "He challenged his unfair dismissal in front of the labor court.", de: "Er focht seine ungerechtfertigte Kündigung vor dem Arbeitsgericht an." }
+                ]
+            },
+
+            // --- TEIL 2: EMPLOYMENT BENEFITS (41 - 60) ---
+            {
+                id: 41,
+                part: 'part2',
+                en: "commission",
+                de: "Provision",
+                examples: [
+                    { en: "Salespeople often earn a 10% commission on every car they sell.", de: "Verkäufer verdienen oft 10 % Provision auf jedes Auto, das sie verkaufen." },
+                    { en: "She gets a low base pay, so she relies heavily on her monthly commission.", de: "Sie bekommt ein niedriges Grundgehalt, daher ist sie stark auf ihre monatliche Provision angewiesen." }
+                ]
+            },
+            {
+                id: 42,
+                part: 'part2',
+                en: "income",
+                de: "Einkommen",
+                examples: [
+                    { en: "Renting out their spare room gives them a nice extra income.", de: "Die Vermietung ihres freien Zimmers verschafft ihnen ein schönes Zusatzeinkommen." },
+                    { en: "You have to pay taxes on your annual income.", de: "Du musst auf dein jährliches Einkommen Steuern zahlen." }
+                ]
+            },
+            {
+                id: 43,
+                part: 'part2',
+                en: "basic salary",
+                de: "Grundgehalt",
+                examples: [
+                    { en: "My basic salary is €3,000 a month, plus bonuses at the end of the year.", de: "Mein Grundgehalt beträgt 3.000 € im Monat, zuzüglich Boni am Jahresende." },
+                    { en: "A steady basic salary gives you financial security even in slow months.", de: "Ein festes Grundgehalt gibt dir finanzielle Sicherheit, selbst in ruhigen Monaten." }
+                ]
+            },
+            {
+                id: 44,
+                part: 'part2',
+                en: "sales",
+                de: "Umsatz, Umsätze",
+                examples: [
+                    { en: "Online sales increased by 25% during the Christmas season.", de: "Die Online-Umsätze stiegen während der Weihnachtszeit um 25 %." },
+                    { en: "The whole team worked hard to boost our summer sales.", de: "Das ganze Team hat hart gearbeitet, um unsere Sommerumsätze zu steigern." }
+                ]
+            },
+            {
+                id: 45,
+                part: 'part2',
+                en: "to generate sth",
+                de: "etw erzielen, etw erwirtschaften",
+                examples: [
+                    { en: "The new advertising campaign helped to generate a lot of profit.", de: "Die neue Werbekampagne half dabei, viel Gewinn zu erwirtschaften." },
+                    { en: "Solar panels on the roof generate enough electricity for the whole house.", de: "Solarmodule auf dem Dach erzeugen genug Strom für das ganze Haus." }
+                ]
+            },
+            {
+                id: 46,
+                part: 'part2',
+                en: "in simple terms",
+                de: "vereinfacht ausgedrückt",
+                examples: [
+                    { en: "Can you explain how the stock market works in simple terms?", de: "Kannst du vereinfacht ausgedrückt erklären, wie der Aktienmarkt funktioniert?" },
+                    { en: "In simple terms, our expenses were higher than our income this month.", de: "Vereinfacht ausgedrückt waren unsere Ausgaben diesen Monat höher als unsere Einnahmen." }
+                ]
+            },
+            {
+                id: 47,
+                part: 'part2',
+                en: "to guarantee sth",
+                de: "etw garantieren",
+                examples: [
+                    { en: "We cannot guarantee that the train will arrive on time.", de: "Wir können nicht garantieren, dass der Zug pünktlich ankommt." },
+                    { en: "The contract guarantees every worker at least 25 days of paid holiday.", de: "Der Vertrag garantiert jedem Arbeitnehmer mindestens 25 Tage bezahlten Urlaub." }
+                ]
+            },
+            {
+                id: 48,
+                part: 'part2',
+                en: "unless",
+                de: "wenn nicht, sofern nicht",
+                examples: [
+                    { en: "We will go for a picnic tomorrow unless it rains.", de: "Wir machen morgen ein Picknick, sofern es nicht regnet." },
+                    { en: "You won't get the bonus unless you reach your sales target.", de: "Du bekommst den Bonus nicht, wenn du dein Umsatzziel nicht erreichst." }
+                ]
+            },
+            {
+                id: 49,
+                part: 'part2',
+                en: "request",
+                de: "Anfrage, Wunsch",
+                examples: [
+                    { en: "My request for two weeks off in August was approved by my boss.", de: "Mein Antrag (Wunsch) auf zwei Wochen Urlaub im August wurde von meinem Chef genehmigt." },
+                    { en: "We received a request from a customer for more product details.", de: "Wir haben eine Anfrage von einem Kunden nach weiteren Produktdetails erhalten." }
+                ]
+            },
+            {
+                id: 50,
+                part: 'part2',
+                en: "company pension scheme",
+                de: "betriebliche Altersvorsorge",
+                examples: [
+                    { en: "Joining the company pension scheme is a smart way to save for the future.", de: "Der Beitritt zur betrieblichen Altersvorsorge ist eine kluge Möglichkeit, für die Zukunft zu sparen." },
+                    { en: "Our employer matches every euro we put into the company pension scheme.", de: "Unser Arbeitgeber verdoppelt jeden Euro, den wir in die betriebliche Altersvorsorge einzahlen." }
+                ]
+            },
+            {
+                id: 51,
+                part: 'part2',
+                en: "retirement savings plan",
+                de: "Rentensparplan, Altersvorsorge",
+                examples: [
+                    { en: "It is never too early to start a retirement savings plan in your twenties.", de: "Es ist nie zu früh, in seinen Zwanzigern mit einem Rentensparplan zu beginnen." },
+                    { en: "She puts 10% of her monthly paycheck into her retirement savings plan.", de: "Sie zahlt 10 % ihres monatlichen Gehalts in ihre Altersvorsorge ein." }
+                ]
+            },
+            {
+                id: 52,
+                part: 'part2',
+                en: "to contribute to sth",
+                de: "Beiträge für etw zahlen, in etw einzahlen",
+                examples: [
+                    { en: "Both the worker and the company contribute to the pension fund.", de: "Sowohl der Arbeitnehmer als auch das Unternehmen zahlen in die Rentenkasse ein." },
+                    { en: "Everyone in the team contributed great ideas to the new project.", de: "Jeder im Team hat tolle Ideen zum neuen Projekt beigetragen." }
+                ]
+            },
+            {
+                id: 53,
+                part: 'part2',
+                en: "assistance",
+                de: "Beratung, Hilfe",
+                examples: [
+                    { en: "Please call the helpdesk if you need technical assistance with your PC.", de: "Bitte ruf den Helpdesk an, wenn du technische Hilfe bei deinem PC brauchst." },
+                    { en: "The company offers financial assistance for employees taking evening classes.", de: "Das Unternehmen bietet finanzielle Unterstützung für Mitarbeiter, die Abendkurse besuchen." }
+                ]
+            },
+            {
+                id: 54,
+                part: 'part2',
+                en: "to cover sth",
+                de: "sich über etw erstrecken, etw abdecken",
+                examples: [
+                    { en: "My travel insurance covers lost luggage and medical emergencies.", de: "Meine Reiseversicherung deckt verlorenes Gepäck und medizinische Notfälle ab." },
+                    { en: "The training course covers all the basics of project management.", de: "Der Schulungskurs deckt alle Grundlagen des Projektmanagements ab." }
+                ]
+            },
+            {
+                id: 55,
+                part: 'part2',
+                en: "medical insurance",
+                de: "Krankenversicherung",
+                examples: [
+                    { en: "Private medical insurance is one of the best benefits of my new job.", de: "Eine private Krankenversicherung ist einer der besten Vorteile meines neuen Jobs." },
+                    { en: "Always carry your medical insurance card with you when traveling.", de: "Trage auf Reisen immer deine Krankenversicherungskarte bei dir." }
+                ]
+            },
+            {
+                id: 56,
+                part: 'part2',
+                en: "dental care",
+                de: "zahnärztliche Versorgung",
+                examples: [
+                    { en: "Good dental care includes brushing twice a day and regular check-ups.", de: "Gute Zahnpflege (zahnärztliche Versorgung) umfasst zweimal tägliches Putzen und regelmäßige Kontrollen." },
+                    { en: "Our company health plan also includes free dental care.", de: "Unser betrieblicher Gesundheitsplan beinhaltet auch kostenlose zahnärztliche Versorgung." }
+                ]
+            },
+            {
+                id: 57,
+                part: 'part2',
+                en: "coverage",
+                de: "Versicherungsschutz",
+                examples: [
+                    { en: "Make sure your car insurance has full coverage before driving abroad.", de: "Stelle sicher, dass deine Autoversicherung vollen Versicherungsschutz bietet, bevor du ins Ausland fährst." },
+                    { en: "His new policy provides worldwide medical coverage.", de: "Seine neue Police bietet weltweiten medizinischen Versicherungsschutz." }
+                ]
+            },
+            {
+                id: 58,
+                part: 'part2',
+                en: "relocation",
+                de: "Umzug",
+                examples: [
+                    { en: "The company paid for our relocation from Berlin to Munich.", de: "Die Firma hat unseren Umzug von Berlin nach München bezahlt." },
+                    { en: "Relocation to a new country can be exciting, but also a bit stressful.", de: "Ein Umzug in ein neues Land kann aufregend, aber auch etwas stressig sein." }
+                ]
+            },
+            {
+                id: 59,
+                part: 'part2',
+                en: "expenses (pl)",
+                de: "Kosten, Ausgaben",
+                examples: [
+                    { en: "Keep all your hotel and taxi receipts so the company can pay your expenses.", de: "Bewahre alle Hotel- und Taxiquittungen auf, damit die Firma deine Ausgaben erstatten kann." },
+                    { en: "We need to cut down on unnecessary household expenses this year.", de: "Wir müssen dieses Jahr unnötige Haushaltsausgaben reduzieren." }
+                ]
+            },
+            {
+                id: 60,
+                part: 'part2',
+                en: "housing",
+                de: "Unterkunft",
+                examples: [
+                    { en: "Finding affordable housing in big cities like London is very difficult.", de: "Bezahlbaren Wohnraum (Unterkunft) in Großstädten wie London zu finden, ist sehr schwierig." },
+                    { en: "The university provides student housing right next to the campus.", de: "Die Universität stellt Studentenunterkünfte direkt neben dem Campus zur Verfügung." }
+                ]
+            }
+        ];
+
+        // Anwendungs-Status
+        let activeDeck = [...allVocabData];
+        let currentIndex = 0;
+        let isFlipped = false;
+        let currentFilter = 'all';
+
+        // DOM-Elemente referenzieren
+        const cardInner = document.getElementById('card-inner');
+        const frontWordEl = document.getElementById('front-word');
+        const wordCategoryBadgeEl = document.getElementById('word-category-badge');
+        const partIndicatorBadgeEl = document.getElementById('part-indicator-badge');
+        const backEnglishRefEl = document.getElementById('back-english-ref');
+        const backTranslationEl = document.getElementById('back-translation');
+        const ex1EnEl = document.getElementById('ex1-en');
+        const ex1DeEl = document.getElementById('ex1-de');
+        const ex2EnEl = document.getElementById('ex2-en');
+        const ex2DeEl = document.getElementById('ex2-de');
+        const currentIndexEl = document.getElementById('current-index');
+        const totalCountEl = document.getElementById('total-count');
+        const progressBarEl = document.getElementById('progress-bar');
+        const toastEl = document.getElementById('toast');
+
+        // Hilfsfunktion: Zielvokabel im englischen Beispielsatz farblich hervorheben
+        function highlightVocabInSentence(sentence, targetVocab) {
+            // Bereinige Hinweise wie "(pl)", "(ly)", "to ", "sth" für bessere Trefferquote im Satz
+            let coreTerm = targetVocab
+                .replace(/^to\s+/i, '')
+                .replace(/\s*\(pl\)/gi, '')
+                .replace(/\(ly\)/gi, '')
+                .replace(/\s*\(to sth\)/gi, '')
+                .replace(/\s+sth$/gi, '')
+                .replace(/\s+a contract$/gi, '')
+                .trim();
+
+            if (!coreTerm || coreTerm.length < 3) return sentence;
+
+            // Escape Sonderzeichen für Regex und erlaube optionale Endungen (s, ed, ing, ly)
+            const escaped = coreTerm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const regex = new RegExp(`\\b(${escaped}(?:s|es|ed|ing|ly)?)\\b`, 'gi');
+
+            return sentence.replace(regex, '<span class="text-blue-600 bg-blue-50/90 px-1 py-0.5 rounded font-bold">$1</span>');
+        }
+
+        // Karteikarte aktualisieren
+        function renderCard() {
+            const card = activeDeck[currentIndex];
+            if (!card) return;
+
+            // Falls die Karte gedreht ist, erst zurückdrehen für flüssigen Übergang
+            if (isFlipped) {
+                isFlipped = false;
+                cardInner.classList.remove('is-flipped');
+                setTimeout(() => populateCardContent(card), 180);
+            } else {
+                populateCardContent(card);
+            }
+
+            // Zähler & Fortschrittsbalken aktualisieren
+            currentIndexEl.textContent = currentIndex + 1;
+            totalCountEl.textContent = activeDeck.length;
+            const progressPercent = ((currentIndex + 1) / activeDeck.length) * 100;
+            progressBarEl.style.width = `${progressPercent}%`;
+        }
+
+        function populateCardContent(card) {
+            const partLabel = card.part === 'part1' ? 'Teil 1 • Arbeitsvertrag' : 'Teil 2 • Employment Benefits';
+            
+            // Vorderseite = Englisch
+            frontWordEl.textContent = card.en;
+            wordCategoryBadgeEl.textContent = partLabel;
+            partIndicatorBadgeEl.textContent = partLabel;
+            
+            // Rückseite = Deutsch + 2 Beispielsätze
+            backEnglishRefEl.textContent = card.en;
+            backTranslationEl.textContent = card.de;
+
+            ex1EnEl.innerHTML = highlightVocabInSentence(card.examples[0].en, card.en);
+            ex1DeEl.textContent = card.examples[0].de;
+
+            ex2EnEl.innerHTML = highlightVocabInSentence(card.examples[1].en, card.en);
+            ex2DeEl.textContent = card.examples[1].de;
+        }
+
+        // Karte umdrehen (3D-Flip)
+        function flipCard() {
+            isFlipped = !isFlipped;
+            if (isFlipped) {
+                cardInner.classList.add('is-flipped');
+            } else {
+                cardInner.classList.remove('is-flipped');
+            }
+        }
+
+        // Nächste Karte
+        function nextCard() {
+            if (currentIndex < activeDeck.length - 1) {
+                currentIndex++;
+            } else {
+                currentIndex = 0; // Loop zum Anfang
+                showToast("Wieder von vorne gestartet!");
+            }
+            renderCard();
+        }
+
+        // Vorherige Karte
+        function prevCard() {
+            if (currentIndex > 0) {
+                currentIndex--;
+            } else {
+                currentIndex = activeDeck.length - 1; // Loop ans Ende
+            }
+            renderCard();
+        }
+
+        // Karten mischen (Fisher-Yates Shuffle)
+        function shuffleCards() {
+            for (let i = activeDeck.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [activeDeck[i], activeDeck[j]] = [activeDeck[j], activeDeck[i]];
+            }
+            currentIndex = 0;
+            renderCard();
+            showToast("Karten wurden gemischt!");
+        }
+
+        // Filter wechseln (Alle, Teil 1, Teil 2)
+        function setFilter(filterType) {
+            currentFilter = filterType;
+            
+            // Tab-Styling aktualisieren
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('bg-blue-600', 'text-white', 'shadow');
+                btn.classList.add('text-slate-400');
+            });
+            const activeBtn = document.getElementById(`filter-${filterType}`);
+            activeBtn.classList.add('bg-blue-600', 'text-white', 'shadow');
+            activeBtn.classList.remove('text-slate-400');
+
+            // Deck filtern
+            if (filterType === 'all') {
+                activeDeck = [...allVocabData];
+            } else {
+                activeDeck = allVocabData.filter(item => item.part === filterType);
+            }
+
+            currentIndex = 0;
+            renderCard();
+        }
+
+        // Toast-Hilfsfunktion
+        let toastTimeout;
+        function showToast(message) {
+            toastEl.textContent = message;
+            toastEl.classList.remove('opacity-0');
+            toastEl.classList.add('opacity-100');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toastEl.classList.remove('opacity-100');
+                toastEl.classList.add('opacity-0');
+            }, 2200);
+        }
+
+        // Tastaturkürzel (Leertaste, Pfeil links, Pfeil rechts)
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault(); // Verhindert Scrollen der Seite
+                flipCard();
+            } else if (e.code === 'ArrowRight') {
+                e.preventDefault();
+                nextCard();
+            } else if (e.code === 'ArrowLeft') {
+                e.preventDefault();
+                prevCard();
+            }
+        });
+
+        // Initiales Laden der ersten Karte
+        renderCard();
+    </script>
+</body>
+</html>
