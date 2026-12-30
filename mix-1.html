@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vokabeltrainer</title>
+<style>
+  :root{
+    --bg:#0b1220;
+    --card:#ffffff;
+    --text:#111827;
+    --muted:#6b7280;
+    --accent:#2563eb;
+    --accent-2:#1d4ed8;
+    --btn:#1f2937;
+    --btn-hover:#374151;
+    --success:#10b981;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    background: radial-gradient(1200px 600px at 50% -10%, #1e293b 0%, var(--bg) 60%);
+    color:#e5e7eb;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:24px 16px 32px;
+  }
+  h1{
+    margin:0;
+    font-size:clamp(24px,3vw,32px);
+    letter-spacing:.3px;
+  }
+  .subtitle{
+    margin:4px 0 18px;
+    color:#94a3b8;
+    font-size:14px;
+  }
+  .topbar{
+    width:100%;
+    max-width:820px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    margin-bottom:8px;
+  }
+  .pill{
+    background:#111827;
+    border:1px solid #1f2937;
+    color:#cbd5e1;
+    padding:8px 14px;
+    border-radius:999px;
+    font-size:13px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .pill button{
+    background:transparent;
+    border:none;
+    color:#93c5fd;
+    cursor:pointer;
+    font-size:13px;
+    padding:0;
+  }
+  .pill button:hover{text-decoration:underline}
+  .progress{
+    width:100%;
+    max-width:820px;
+    height:6px;
+    background:#111827;
+    border-radius:999px;
+    overflow:hidden;
+    margin-bottom:28px;
+    border:1px solid #1f2937;
+  }
+  .progress > div{
+    height:100%;
+    width:0%;
+    background:linear-gradient(90deg,#2563eb,#60a5fa);
+    transition:width .25s ease;
+  }
+  .card{
+    width:100%;
+    max-width:680px;
+    min-height:340px;
+    background:var(--card);
+    color:var(--text);
+    border-radius:20px;
+    padding:26px 28px;
+    display:flex;
+    flex-direction:column;
+    justify-content:space-between;
+    box-shadow:0 25px 60px rgba(0,0,0,.45);
+    cursor:pointer;
+    position:relative;
+    transition:transform .15s ease;
+  }
+  .card:active{transform:scale(.995)}
+  .card-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    font-size:12px;
+    color:var(--muted);
+    letter-spacing:.6px;
+  }
+  .badge{
+    background:#eff6ff;
+    color:#1d4ed8;
+    padding:6px 10px;
+    border-radius:999px;
+    font-size:11px;
+    font-weight:600;
+    letter-spacing:.5px;
+  }
+  .card-body{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    gap:12px;
+    padding:10px 0;
+  }
+  .word{
+    font-size:clamp(28px,5vw,44px);
+    font-weight:800;
+    line-height:1.15;
+    color:#0f172a;
+    word-break:break-word;
+  }
+  .phonetic{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    background:#f3f4f6;
+    border-radius:999px;
+    padding:6px 12px;
+    font-size:13px;
+    color:#4b5563;
+  }
+  .phonetic button{
+    background:transparent;
+    border:none;
+    cursor:pointer;
+    font-size:15px;
+    color:#2563eb;
+  }
+  .example{
+    font-size:15px;
+    color:#374151;
+    font-style:italic;
+    margin-top:8px;
+    max-width:520px;
+  }
+  .translation{
+    font-size:26px;
+    font-weight:700;
+    color:#1d4ed8;
+  }
+  .card-footer{
+    text-align:center;
+    font-size:12px;
+    color:#9ca3af;
+  }
+  .controls{
+    width:100%;
+    max-width:680px;
+    display:flex;
+    justify-content:center;
+    gap:12px;
+    margin-top:26px;
+    flex-wrap:wrap;
+  }
+  .btn{
+    border:none;
+    border-radius:12px;
+    padding:12px 20px;
+    font-size:14px;
+    font-weight:600;
+    cursor:pointer;
+    transition:.15s ease;
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+  }
+  .btn-secondary{
+    background:#1f2937;
+    color:#e5e7eb;
+  }
+  .btn-secondary:hover{background:#374151}
+  .btn-primary{
+    background:var(--accent);
+    color:white;
+  }
+  .btn-primary:hover{background:var(--accent-2)}
+  .btn-outline{
+    background:transparent;
+    border:1px solid #334155;
+    color:#cbd5e1;
+  }
+  .btn-outline:hover{border-color:#64748b}
+  .bottom-row{
+    width:100%;
+    max-width:680px;
+    display:flex;
+    justify-content:center;
+    margin-top:12px;
+  }
+  .hint{
+    width:100%;
+    max-width:680px;
+    margin-top:22px;
+    display:flex;
+    justify-content:space-between;
+    color:#64748b;
+    font-size:12px;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+  kbd{
+    background:#111827;
+    border:1px solid #334155;
+    border-radius:6px;
+    padding:2px 6px;
+    font-size:11px;
+    color:#cbd5e1;
+  }
+  .direction-switch{
+    display:flex;
+    gap:6px;
+    background:#111827;
+    border:1px solid #1f2937;
+    border-radius:999px;
+    padding:4px;
+  }
+  .direction-switch button{
+    border:none;
+    background:transparent;
+    color:#94a3b8;
+    padding:6px 12px;
+    border-radius:999px;
+    cursor:pointer;
+    font-size:12px;
+    font-weight:600;
+  }
+  .direction-switch button.active{
+    background:var(--accent);
+    color:white;
+  }
+  @media (max-width:520px){
+    .card{padding:20px}
+    .btn{padding:10px 14px;font-size:13px}
+    .controls{gap:8px}
+  }
+</style>
+</head>
+<body>
+
+  <h1>Vokabeltrainer</h1>
+  <p class="subtitle">Englisch ↔ Deutsch</p>
+
+  <div class="topbar">
+    <div class="pill" id="counter">Karte 1 von 0</div>
+    <div class="pill">
+      <span>Richtung:</span>
+      <div class="direction-switch" id="directionSwitch">
+        <button data-dir="en-de" class="active">EN → DE</button>
+        <button data-dir="de-en">DE → EN</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="progress"><div id="progressBar"></div></div>
+
+  <div class="card" id="card" tabindex="0" aria-label="Vokabelkarte">
+    <div class="card-header">
+      <span id="sideLabel">ENGLISCH (VORDERSEITE)</span>
+      <span class="badge" id="flipBadge">KLICK ZUM WENDEN</span>
+    </div>
+
+    <div class="card-body" id="cardBody">
+      <div class="word" id="wordEl">–</div>
+      <div class="phonetic" id="phoneticEl" style="display:none">
+        <button id="speakBtn" title="Aussprache abspielen">🔊</button>
+        <span id="phoneticText"></span>
+      </div>
+      <div class="example" id="exampleEl" style="display:none"></div>
+    </div>
+
+    <div class="card-footer" id="footerHint">
+      Klicke auf die Karte oder 'Umdrehen' zum Wenden
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="btn btn-secondary" id="prevBtn">‹ Zurück</button>
+    <button class="btn btn-primary" id="flipBtn">↻ Umdrehen</button>
+    <button class="btn btn-primary" id="nextBtn">Weiter / Skip ›</button>
+  </div>
+
+  <div class="bottom-row">
+    <button class="btn btn-outline" id="shuffleBtn">🔀 Mischen</button>
+  </div>
+
+  <div class="hint">
+    <span>Tastaturkürzel: <kbd>Leertaste</kbd> Umdrehen, <kbd>←</kbd> Zurück, <kbd>→</kbd> Weiter</span>
+    <span id="status"></span>
+  </div>
+
+<script>
+  /* ============================================================
+     VOKABELDATEN
+     ============================================================ */
+  const VOCAB = [
+    // --- Deine Wörter ---
+    {
+      en: "Epistemology",
+      de: "Erkenntnistheorie",
+      phonetic: "/ɪˌpɪstəˈmɒlədʒi/",
+      exampleEn: "Epistemology is the branch of philosophy concerned with knowledge.",
+      exampleDe: "Die Erkenntnistheorie ist der Zweig der Philosophie, der sich mit Wissen befasst."
+    },
+    {
+      en: "Critical Thinking",
+      de: "Kritisches Denken",
+      phonetic: "/ˈkrɪtɪkəl ˈθɪŋkɪŋ/",
+      exampleEn: "Critical thinking helps you evaluate arguments objectively.",
+      exampleDe: "Kritisches Denken hilft dir, Argumente objektiv zu bewerten."
+    },
+    {
+      en: "Empiricism",
+      de: "Empirismus",
+      phonetic: "/ɪmˈpɪrɪsɪzəm/",
+      exampleEn: "Empiricism emphasizes observation and experience as sources of knowledge.",
+      exampleDe: "Der Empirismus betont Beobachtung und Erfahrung als Wissensquellen."
+    },
+    {
+      en: "Reason & Logic",
+      de: "Vernunft & Logik",
+      phonetic: "/ˈriːzən ænd ˈlɒdʒɪk/",
+      exampleEn: "Reason and logic are essential tools in philosophical inquiry.",
+      exampleDe: "Vernunft und Logik sind wesentliche Werkzeuge der philosophischen Untersuchung."
+    },
+    {
+      en: "Testimony",
+      de: "Zeugnis / Aussage",
+      phonetic: "/ˈtestɪməni/",
+      exampleEn: "Much of what we know comes from testimony.",
+      exampleDe: "Viel von dem, was wir wissen, stammt aus Zeugnissen."
+    },
+    {
+      en: "Revelation",
+      de: "Offenbarung",
+      phonetic: "/ˌrevəˈleɪʃən/",
+      exampleEn: "Some truths are believed to be known through revelation.",
+      exampleDe: "Manche Wahrheiten sollen durch Offenbarung bekannt sein."
+    },
+    {
+      en: "Metaphysics",
+      de: "Metaphysik",
+      phonetic: "/ˌmetəˈfɪzɪks/",
+      exampleEn: "Metaphysics deals with the nature of reality.",
+      exampleDe: "Die Metaphysik befasst sich mit der Natur der Realität."
+    },
+    {
+      en: "observing",
+      de: "beobachten / beobachtend",
+      phonetic: "/əbˈzɜːvɪŋ/",
+      exampleEn: "She was observing the experiment carefully.",
+      exampleDe: "Sie beobachtete das Experiment sorgfältig."
+    },
+    {
+      en: "Path",
+      de: "Weg / Pfad",
+      phonetic: "/pɑːθ/",
+      exampleEn: "Education is the path to a better future.",
+      exampleDe: "Bildung ist der Weg zu einer besseren Zukunft."
+    },
+    {
+      en: "Further",
+      de: "weiter / zusätzlich",
+      phonetic: "/ˈfɜːðə(r)/",
+      exampleEn: "Further research is needed.",
+      exampleDe: "Weitere Forschung ist erforderlich."
+    },
+    {
+      en: "Confusion",
+      de: "Verwirrung",
+      phonetic: "/kənˈfjuːʒən/",
+      exampleEn: "There was some confusion about the schedule.",
+      exampleDe: "Es gab einige Verwirrung wegen des Zeitplans."
+    },
+    {
+      en: "Reward",
+      de: "Belohnung",
+      phonetic: "/rɪˈwɔːd/",
+      exampleEn: "Hard work brings its own reward.",
+      exampleDe: "Harte Arbeit bringt ihre eigene Belohnung."
+    },
+    {
+      en: "interaction",
+      de: "Interaktion / Wechselwirkung",
+      phonetic: "/ˌɪntərˈækʃən/",
+      exampleEn: "Social interaction is important for development.",
+      exampleDe: "Soziale Interaktion ist wichtig für die Entwicklung."
+    },
+    {
+      en: "admire",
+      de: "bewundern",
+      phonetic: "/ədˈmaɪə(r)/",
+      exampleEn: "I admire her courage.",
+      exampleDe: "Ich bewundere ihren Mut."
+    },
+    {
+      en: "unique",
+      de: "einzigartig",
+      phonetic: "/juˈniːk/",
+      exampleEn: "Every person is unique.",
+      exampleDe: "Jeder Mensch ist einzigartig."
+    },
+    {
+      en: "bold",
+      de: "mutig / fett",
+      phonetic: "/bəʊld/",
+      exampleEn: "It was a bold decision.",
+      exampleDe: "Es war eine mutige Entscheidung."
+    },
+    {
+      en: "courage",
+      de: "Mut",
+      phonetic: "/ˈkʌrɪdʒ/",
+      exampleEn: "She showed great courage.",
+      exampleDe: "Sie zeigte großen Mut."
+    },
+    {
+      en: "enigmatic",
+      de: "rätselhaft",
+      phonetic: "/ˌenɪɡˈmætɪk/",
+      exampleEn: "He gave an enigmatic smile.",
+      exampleDe: "Er lächelte rätselhaft."
+    },
+
+    // --- Zusätzliche Wörter aus dem ersten Bild (Bewerbungsschreiben) ---
+    {
+      en: "accurate and detail-oriented",
+      de: "genau und detailorientiert",
+      phonetic: "/ˈækjərət ænd ˈdiːteɪl ˈɔːriəntɪd/",
+      exampleEn: "She is accurate and detail-oriented in her work.",
+      exampleDe: "Sie arbeitet genau und detailorientiert."
+    },
+    {
+      en: "additional skills",
+      de: "Zusatzqualifikationen",
+      phonetic: "/əˈdɪʃənəl skɪlz/",
+      exampleEn: "Additional skills can improve your chances.",
+      exampleDe: "Zusatzqualifikationen können deine Chancen verbessern."
+    },
+    {
+      en: "good command of MS Office programs",
+      de: "gute Beherrschung von MS-Office-Programmen",
+      phonetic: "/ɡʊd kəˈmɑːnd əv ˌemˈes ˈɒfɪs ˈprəʊɡræmz/",
+      exampleEn: "We require a good command of MS Office programs.",
+      exampleDe: "Wir setzen eine gute Beherrschung von MS-Office-Programmen voraus."
+    },
+    {
+      en: "part-time job",
+      de: "Teilzeitjob",
+      phonetic: "/ˌpɑːt ˈtaɪm dʒɒb/",
+      exampleEn: "He has a part-time job at a school.",
+      exampleDe: "Er hat einen Teilzeitjob an einer Schule."
+    },
+    {
+      en: "selective state secondary school",
+      de: "selektive staatliche weiterführende Schule",
+      phonetic: "/sɪˈlektɪv steɪt ˈsekəndəri skuːl/",
+      exampleEn: "She teaches at a selective state secondary school.",
+      exampleDe: "Sie unterrichtet an einer selektiven staatlichen weiterführenden Schule."
+    },
+    {
+      en: "two-year, full-time course",
+      de: "zweijähriger Vollzeitkurs",
+      phonetic: "/ˌtuː jɪə ˌfʊl ˈtaɪm kɔːs/",
+      exampleEn: "It is a two-year, full-time course.",
+      exampleDe: "Es ist ein zweijähriger Vollzeitkurs."
+    },
+    {
+      en: "letterhead",
+      de: "Briefkopf",
+      phonetic: "/ˈletəhed/",
+      exampleEn: "Please use the company letterhead.",
+      exampleDe: "Bitte verwenden Sie den Briefkopf der Firma."
+    },
+    {
+      en: "salutation",
+      de: "Anrede",
+      phonetic: "/ˌsæljuˈteɪʃən/",
+      exampleEn: "Start the letter with a formal salutation.",
+      exampleDe: "Beginne den Brief mit einer formellen Anrede."
+    },
+    {
+      en: "subject line",
+      de: "Betreffzeile",
+      phonetic: "/ˈsʌbdʒɪkt laɪn/",
+      exampleEn: "Write a clear subject line.",
+      exampleDe: "Schreibe eine klare Betreffzeile."
+    },
+    {
+      en: "hiring manager",
+      de: "Personalverantwortliche/r",
+      phonetic: "/ˈhaɪərɪŋ ˈmænɪdʒə(r)/",
+      exampleEn: "Address the letter to the hiring manager.",
+      exampleDe: "Adressiere den Brief an die Personalverantwortliche."
+    },
+    {
+      en: "be a good fit for sth",
+      de: "gut zu etwas passen",
+      phonetic: "/biː ə ɡʊd fɪt fə(r)/",
+      exampleEn: "I believe I am a good fit for this role.",
+      exampleDe: "Ich glaube, ich passe gut zu dieser Rolle."
+    },
+    {
+      en: "take sth on",
+      de: "sich einer Sache stellen, etwas angehen",
+      phonetic: "/teɪk ˈsʌmθɪŋ ɒn/",
+      exampleEn: "She is ready to take on new challenges.",
+      exampleDe: "Sie ist bereit, neue Herausforderungen anzugehen."
+    },
+    {
+      en: "work ethic",
+      de: "Arbeitsethos, Arbeitsmoral",
+      phonetic: "/ˈwɜːk ˈeθɪk/",
+      exampleEn: "He has a strong work ethic.",
+      exampleDe: "Er hat eine starke Arbeitsmoral."
+    },
+    {
+      en: "at your convenience",
+      de: "wann es Ihnen (am besten) passt",
+      phonetic: "/æt jɔː kənˈviːniəns/",
+      exampleEn: "Please reply at your convenience.",
+      exampleDe: "Bitte antworten Sie, wann es Ihnen passt."
+    },
+    {
+      en: "consider sth",
+      de: "etwas in Betracht ziehen, berücksichtigen",
+      phonetic: "/kənˈsɪdə(r) ˈsʌmθɪŋ/",
+      exampleEn: "Please consider my application.",
+      exampleDe: "Bitte ziehen Sie meine Bewerbung in Betracht."
+    },
+    {
+      en: "benefit sb/sth",
+      de: "für jdm/etw von Nutzen sein",
+      phonetic: "/ˈbenɪfɪt/",
+      exampleEn: "This course will benefit your career.",
+      exampleDe: "Dieser Kurs wird deiner Karriere von Nutzen sein."
+    },
+    {
+      en: "complimentary close",
+      de: "Schlussformel",
+      phonetic: "/ˌkɒmplɪˈmentəri kləʊz/",
+      exampleEn: "End the letter with a complimentary close.",
+      exampleDe: "Beende den Brief mit einer Schlussformel."
+    },
+    {
+      en: "enclosure (enc)",
+      de: "Anlage",
+      phonetic: "/ɪnˈkləʊʒə(r)/",
+      exampleEn: "Don't forget to mention the enclosure.",
+      exampleDe: "Vergiss nicht, die Anlage zu erwähnen."
+    },
+    {
+      en: "inside address",
+      de: "Innenadresse",
+      phonetic: "/ˈɪnsaɪd əˈdres/",
+      exampleEn: "The inside address goes below the letterhead.",
+      exampleDe: "Die Innenadresse steht unter dem Briefkopf."
+    }
+  ];
+
+  /* ============================================================
+     STATE
+     ============================================================ */
+  let currentIndex = 0;
+  let isFlipped = false;
+  let direction = "en-de"; // "en-de" oder "de-en"
+  let deck = [...VOCAB];
+
+  /* ============================================================
+     DOM
+     ============================================================ */
+  const cardEl       = document.getElementById("card");
+  const wordEl       = document.getElementById("wordEl");
+  const phoneticEl   = document.getElementById("phoneticEl");
+  const phoneticText = document.getElementById("phoneticText");
+  const speakBtn     = document.getElementById("speakBtn");
+  const exampleEl    = document.getElementById("exampleEl");
+  const sideLabel    = document.getElementById("sideLabel");
+  const flipBadge    = document.getElementById("flipBadge");
+  const footerHint   = document.getElementById("footerHint");
+  const counterEl    = document.getElementById("counter");
+  const progressBar  = document.getElementById("progressBar");
+  const statusEl     = document.getElementById("status");
+
+  const prevBtn      = document.getElementById("prevBtn");
+  const nextBtn      = document.getElementById("nextBtn");
+  const flipBtn      = document.getElementById("flipBtn");
+  const shuffleBtn   = document.getElementById("shuffleBtn");
+  const directionSwitch = document.getElementById("directionSwitch");
+
+  /* ============================================================
+     RENDERING
+     ============================================================ */
+  function render() {
+    const item = deck[currentIndex];
+
+    // Fortschritt
+    counterEl.textContent = `Karte ${currentIndex + 1} von ${deck.length}`;
+    progressBar.style.width = ((currentIndex + 1) / deck.length) * 100 + "%";
+
+    // Richtung / Labels
+    const frontIsEnglish = direction === "en-de";
+    sideLabel.textContent = isFlipped
+      ? (frontIsEnglish ? "DEUTSCH (RÜCKSEITE)" : "ENGLISCH (RÜCKSEITE)")
+      : (frontIsEnglish ? "ENGLISCH (VORDERSEITE)" : "DEUTSCH (VORDERSEITE)");
+
+    flipBadge.textContent = isFlipped ? "ZURÜCK ZUR VORDERSEITE" : "KLICK ZUM WENDEN";
+
+    // Inhalt
+    if (!isFlipped) {
+      // Vorderseite = Ausgangssprache
+      wordEl.textContent = frontIsEnglish ? item.en : item.de;
+      wordEl.style.color = "#0f172a";
+
+      // Phonetik nur bei Englisch anzeigen
+      if (frontIsEnglish && item.phonetic) {
+        phoneticEl.style.display = "inline-flex";
+        phoneticText.textContent = item.phonetic;
+      } else {
+        phoneticEl.style.display = "none";
+      }
+      exampleEl.style.display = "none";
+      footerHint.textContent = "Klicke auf die Karte oder 'Umdrehen' zum Wenden";
+    } else {
+      // Rückseite = Zielsprache + Beispiel
+      wordEl.textContent = frontIsEnglish ? item.de : item.en;
+      wordEl.style.color = "#1d4ed8";
+      phoneticEl.style.display = "none";
+
+      // Beispielsatz in Zielsprache
+      exampleEl.style.display = "block";
+      exampleEl.textContent = frontIsEnglish ? item.exampleDe : item.exampleEn;
+      footerHint.textContent = "Nochmal klicken zum Zurückdrehen";
+    }
+
+    statusEl.textContent = "";
+  }
+
+  function flip() {
+    isFlipped = !isFlipped;
+    render();
+  }
+
+  function next() {
+    if (currentIndex < deck.length - 1) {
+      currentIndex++;
+      isFlipped = false;
+      render();
+    } else {
+      statusEl.textContent = "🎉 Letzte Karte erreicht!";
+    }
+  }
+
+  function prev() {
+    if (currentIndex > 0) {
+      currentIndex--;
+      isFlipped = false;
+      render();
+    }
+  }
+
+  function shuffle() {
+    for (let i = deck.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [deck[i], deck[j]] = [deck[j], deck[i]];
+    }
+    currentIndex = 0;
+    isFlipped = false;
+    render();
+    statusEl.textContent = "🔀 Karten gemischt";
+  }
+
+  function speak() {
+    const item = deck[currentIndex];
+    const text = direction === "en-de"
+      ? (isFlipped ? item.de : item.en)
+      : (isFlipped ? item.en : item.de);
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = /[a-zA-Z]/.test(text[0]) && direction === "en-de" ? "en-US" : "de-DE";
+      // Besser: wenn englisches Wort, en-US
+      if (direction === "en-de" && !isFlipped) utter.lang = "en-US";
+      if (direction === "de-en" && isFlipped) utter.lang = "en-US";
+      utter.rate = 0.95;
+      window.speechSynthesis.speak(utter);
+    }
+  }
+
+  /* ============================================================
+     EVENTS
+     ============================================================ */
+  cardEl.addEventListener("click", (e) => {
+    if (e.target.closest("#speakBtn")) return;
+    flip();
+  });
+
+  flipBtn.addEventListener("click", flip);
+  nextBtn.addEventListener("click", next);
+  prevBtn.addEventListener("click", prev);
+  shuffleBtn.addEventListener("click", shuffle);
+  speakBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    speak();
+  });
+
+  directionSwitch.addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-dir]");
+    if (!btn) return;
+    direction = btn.dataset.dir;
+    document.querySelectorAll("#directionSwitch button").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    isFlipped = false;
+    currentIndex = 0;
+    render();
+  });
+
+  // Tastatur
+  document.addEventListener("keydown", (e) => {
+    if (e.code === "Space") {
+      e.preventDefault();
+      flip();
+    } else if (e.code === "ArrowRight") {
+      next();
+    } else if (e.code === "ArrowLeft") {
+      prev();
+    }
+  });
+
+  /* ============================================================
+     START
+     ============================================================ */
+  render();
+</script>
+</body>
+</html>
